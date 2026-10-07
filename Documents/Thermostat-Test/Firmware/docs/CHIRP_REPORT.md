@@ -54,18 +54,47 @@ No depende de la fuente de laboratorio, ni del PIR, ni de las lecturas I²C.
 - **Rango del PMIC:** entrada 0.7–3.4 V, soporta hasta dos alcalinas en serie. Con VSET abierto la salida es 3.0 V, por lo que con 2S el boost conmuta en cuanto VBAT < 3.0 V (la mayor parte de la descarga útil).
 - **Otras notas de hardware:** ver `HARDWARE_NOTES.md` (BUSY en P2.08 sin GPIOTE, pines NFC P1.02/P1.03, divisor R19/R20 del PIR, pin VDD del módulo).
 
-## Opciones de inductor para sustituir L5 (todas 2.2 µH, tamaño 0806 / 2016)
+## Opciones de inductor para sustituir L5 (2.2 µH)
 
-Criterio de Nordic: 2.2 µH, **DCR < 150 mΩ**, **Isat > 0.55 A**. Los datos de la tabla salen de los listados de distribuidores; verificar contra la hoja del fabricante antes de comprar.
+Criterio de Nordic: 2.2 µH, **DCR < 150 mΩ** (variante 0603 de su BOM: < 300 mΩ), **Isat > 0.55 A**.
+Los datos salen de listados de distribuidores y buscadores; **verificar contra la hoja del fabricante antes de comprar**.
+Medidas: 0603 = 1.6 x 0.8 mm, 0805 = 2.0 x 1.25 mm, 0806 = 2.0 x 1.6 mm (L5 actual es 0603).
+
+### 0805 (2012 métrico), para montar a mano
 
 | Pieza | DCR máx. | Corriente | Nota |
 |---|---|---|---|
-| Murata **DFE201612E-2R2M=P2** | 116 mΩ | Isat 2.1 A (Itemp 1.8 A) | Mayor margen en DCR y saturación; primera opción |
-| Murata **DFE201610E-2R2M=P2** | 140 mΩ | ≈1.7–1.9 A (según distribuidor) | Cumple, margen de DCR menor |
-| TDK **MLP2016H2R2MT0S1** | por confirmar | por confirmar | Citado por Nordic como opción del nPM2100 EK |
-| Samsung **CIGT201610EH2R2MNE** | por confirmar | por confirmar | Citado por Nordic como opción del nPM2100 EK |
+| Murata **DFE201210U-2R2M-P2** | 228 mΩ | 1.2 A nominal, **Isat 2 A** | Blindado, metal alloy. Isat mucho mayor que L5; DCR cumple la variante 0603 de Nordic (<300 mΩ) pero no la 0806 (<150 mΩ) |
+| Murata DFE201210S-2R2M-P2 | 155 mΩ | 1.5 A nominal, Isat 2.1 A | **Obsoleta** (descontinuada); solo si queda stock |
+| TDK **TMS201210ALM-2R2MTAA** | por confirmar | 1.3 A (listado) | Sin DCR/Isat verificados; confirmar en la hoja |
+| Murata LQM21PN2R2NGCD | 288 mΩ | 800 mA | Equivalente a L5 (multicapa, ±30 %), no aporta mejora |
 
-Cambiar de 0603 a 0806 implica ajustar la huella de L5 en el PCB (la pieza es más grande).
+### 0806 (2016 métrico), cumplen la variante 0806 de Nordic (algo más anchos que 0805)
+
+| Pieza | DCR máx. | Corriente | Nota |
+|---|---|---|---|
+| Murata **DFE201612E-2R2M=P2** | 116 mΩ | Isat 2.1 A (Itemp 1.8 A) | Mejor margen de DCR y saturación |
+| Murata **DFE201610E-2R2M=P2** | 140 mΩ | ≈1.7–1.9 A (según distribuidor) | Cumple, margen de DCR menor |
+| TDK MLP2016H2R2MT0S1 | por confirmar | por confirmar | Citado por Nordic para el nPM2100 EK |
+| Samsung CIGT201610EH2R2MNE | por confirmar | por confirmar | Citado por Nordic para el nPM2100 EK |
+| TDK TFM201610ALM-2R2MTAA | 146 mΩ | 2.1 A | Película delgada, blindado |
+
+### 0603 (misma huella que L5)
+
+No encontré una opción 0603 claramente mejor que L5 con datos verificables (DCR < 150 mΩ no se ve en 0603). Lo más cercano:
+
+| Pieza | DCR máx. | Corriente | Nota |
+|---|---|---|---|
+| Murata **LQM18PN2R2MGHD** | por confirmar | 1.15 A (listado) | Misma familia que L5 con mayor corriente nominal; verificar DCR |
+| Murata LQM18PN2R2MFHD / MDHD | por confirmar | 700 / 650 mA | Equivalentes o peores que L5 (750 mA) |
+| TDK MLP1608V2R2BT0S1 | por confirmar | 0.6 A | Cumple Isat mínima con poco margen |
+| Taiyo Yuden BRL1608T2R2M | 400 mΩ | 500 mA | **No recomendada**: DCR e Isat peores que lo pedido |
+
+Nota: el nombre `DFE18SAN2R2ME0` no corresponde a una pieza existente (la serie DFE18SA llega a 1 µH); no usarlo.
+
+### Cómo montar un 0805/0806 sobre la huella 0603
+
+La pieza es más larga que las pads 0603, así que queda apoyada sobre ambas pads con voladizo. Soldar con flux y poca soldadura, puentear si hace falta con un hilo fino; revisar con lupa que no toque componentes vecinos ni el plano.
 
 ## Experimentos propuestos
 
