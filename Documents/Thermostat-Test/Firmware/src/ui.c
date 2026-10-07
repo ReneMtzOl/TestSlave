@@ -133,6 +133,17 @@ static void row(int cx, int cy, int R, int yc, const char *text,
 	gfx_font_text(f, cx - w / 2, cy + yc - digit_h / 2 - f->cap_top, text, black);
 }
 
+static char banner[24];
+
+void ui_set_banner(const char *text)
+{
+	if (text) {
+		snprintf(banner, sizeof(banner), "%s", text);
+	} else {
+		banner[0] = '\0';
+	}
+}
+
 static const struct gfx_font *const F_BIG[] = { &font_big, &font_big2, &font_med, &font_small };
 static const struct gfx_font *const F_TXT[] = { &font_med, &font_small };
 static const struct gfx_font *const F_SMALL[] = { &font_small };
@@ -217,9 +228,37 @@ void ui_draw_dashboard(const struct sensor_data *d)
 	}
 	row(cx, cy, R, (R * 72) / 100, line, F_TXT, ARRAY_SIZE(F_TXT), true);
 
-	snprintf(line, sizeof(line), "PIR x%u", (unsigned)pir_active_count());
-	row(cx, cy, R, (R * 88) / 100, line, F_SMALL, ARRAY_SIZE(F_SMALL), true);
+	if (banner[0]) {
+		row(cx, cy, R, (R * 88) / 100, banner, F_SMALL, ARRAY_SIZE(F_SMALL), true);
+	} else {
+		snprintf(line, sizeof(line), "PIR x%u", (unsigned)pir_active_count());
+		row(cx, cy, R, (R * 88) / 100, line, F_SMALL, ARRAY_SIZE(F_SMALL), true);
+	}
 
+	if (guide) {
+		gfx_circle(cx, cy, R, true);
+		gfx_circle(cx, cy, R - 1, true);
+	}
+}
+
+/* Notice screen laid out inside the visible circle: inverted title box + two lines. */
+void ui_draw_message(const char *title, const char *line2, const char *line3)
+{
+	int W = gfx_width(), H = gfx_height();
+	int R = (circle_d > 0) ? circle_d / 2 : ((W < H) ? W : H) / 3;
+	int cx, cy;
+
+	gfx_native_to_logical(eink_width() / 2 + circle_dx, eink_height() / 2 + circle_dy, &cx, &cy);
+	gfx_clear(true);
+
+	int tw = gfx_font_width(&font_med, title);
+	int bh = font_med.baseline - font_med.cap_top + 36;
+	int yt = -(R * 25) / 100;
+
+	gfx_rect(cx - tw / 2 - 20, cy + yt - bh / 2, tw + 40, bh, true, true);
+	row(cx, cy, R, yt, title, F_TXT, ARRAY_SIZE(F_TXT), false);
+	row(cx, cy, R, (R * 22) / 100, line2, F_TXT, ARRAY_SIZE(F_TXT), true);
+	row(cx, cy, R, (R * 50) / 100, line3, F_SMALL, ARRAY_SIZE(F_SMALL), true);
 	if (guide) {
 		gfx_circle(cx, cy, R, true);
 		gfx_circle(cx, cy, R - 1, true);

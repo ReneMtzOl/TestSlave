@@ -13,6 +13,8 @@ void ui_set_orientation(int rot_quarter_turns, bool mirror);
 void ui_set_circle(int diameter, int dx_native, int dy_native);   /* panel-native offsets */
 void ui_show_guide(bool on);                  /* draw the visible-circle outline */
 void ui_draw_dashboard(const struct sensor_data *d);
+void ui_set_banner(const char *text);          /* replaces the PIR counter row; NULL clears */
+void ui_draw_message(const char *title, const char *line2, const char *line3);   /* full-screen notice */
 void ui_draw_test_pattern(int step);              /* checkerboard/bars used by chirp tests */
 int  ui_present(bool force_full);                 /* partial refresh, full every N; panel to sleep after */
 int  ui_present_mode(enum eink_refresh mode, bool sleep_after);

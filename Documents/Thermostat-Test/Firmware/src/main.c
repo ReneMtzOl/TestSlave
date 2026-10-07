@@ -98,15 +98,32 @@ int main(void)
 
 		if (burst_pending) {
 			burst_pending = false;
+			int64_t t0 = k_uptime_get();
+			char l2[40], l3[40];
+
 			LOG_INF("burst: waiting %d ms, then %d measure+refresh cycles", CONFIG_BURST_DELAY_MS,
 				CONFIG_BURST_COUNT);
 			evlog_clear();
-			k_msleep(CONFIG_BURST_DELAY_MS);
+
+			/* Tell the user right away that the press was seen. */
+			snprintf(l2, sizeof(l2), "Refrescando x%d", CONFIG_BURST_COUNT);
+			snprintf(l3, sizeof(l3), "en %d s...", CONFIG_BURST_DELAY_MS / 1000);
+			ui_draw_message("BOTON DETECTADO", l2, l3);
+			ui_present_mode(EINK_PARTIAL, false);   /* notice: quick, no flash */
+
+			int64_t left = CONFIG_BURST_DELAY_MS - (k_uptime_get() - t0);
+
+			if (left > 0) {
+				k_msleep(left);
+			}
 			for (int i = 0; i < CONFIG_BURST_COUNT; i++) {
-				update_screen(true, false);
+				snprintf(l2, sizeof(l2), "REFRESH %d/%d", i + 1, CONFIG_BURST_COUNT);
+				ui_set_banner(l2);
+				update_screen(true, true);   /* full refresh: the visible black/white flash */
 				LOG_INF("burst %d/%d done (BUSY %u ms)", i + 1, CONFIG_BURST_COUNT,
 					eink_last_refresh_ms());
 			}
+			ui_set_banner(NULL);
 			last_refresh = k_uptime_get();
 			last_measure = last_refresh;
 			k_sem_reset(&wake_sem);
