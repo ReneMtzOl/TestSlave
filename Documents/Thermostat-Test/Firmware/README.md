@@ -43,4 +43,8 @@ Display helpers: `chirp panel [w h]`, `chirp frame` (edge frame to verify geomet
 BUSY is on **P2.08, which has no GPIOTE on the nRF54L15**, so it can only be polled.
 Moving BUSY to a P0/P1 pin in the next board revision would allow a true interrupt wait.
 
+PMIC / boost tools: `chirp pmic` (VBAT, VOUT, boost mode), `chirp pmic hp|lp|pass|auto`, `vout <mV>`, `vbatmin <mV>`,
+`watch <s>`, `log <s>`, `dump`, `restore`. The bottom row of the screen shows `VBAT` and the boost mode.
+Findings and tests: `docs/CHIRP_REPORT.md`.
+
 See `docs/HARDWARE_NOTES.md` for the pin map and schematic findings.

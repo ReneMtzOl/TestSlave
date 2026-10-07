@@ -64,6 +64,28 @@ config BURST_COUNT
 	int "Number of back-to-back measure+refresh cycles in a burst"
 	default 10
 
+config NPM_BOOST_MODE
+	int "nPM2100 boost mode at boot: 0 = leave default, 1 auto, 2 HP, 3 LP, 4 pass-through, 5 no-HP"
+	default 0
+	help
+	  Lets you test the boost converter's audible noise without a debugger attached.
+	  HP forces the high-power (continuous) mode: usually inaudible, but costs sleep current.
+
+config NPM_VOUT_MV
+	int "nPM2100 boost output voltage in mV at boot (0 = hardware default: 3.0 V with VSET open)"
+	default 0
+	help
+	  Range 1800..3300 in 50 mV steps. A lower value keeps the boost in quiet pass-through
+	  longer as the battery drains (VBAT > VOUT). Mind the weakest load: W25Q128 needs 2.7 V.
+
+config NPM_VBATMIN_MV
+	int "nPM2100 minimum battery voltage in mV (0 = hardware default); e.g. 2000-2200 for a 2S pack"
+	default 0
+	help
+	  The boost will not pull the battery below this level (BOOST_VBATMINL/H). Intended as an
+	  under-voltage floor so a depleted or wrong (1-cell) source is not boosted.
+	  Behaviour at low input must be verified on hardware.
+
 config PIR_ACTIVE_HIGH
 	bool "PIR output is high when motion is detected"
 	default y

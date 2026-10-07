@@ -129,3 +129,13 @@ int sensors_reg_update(uint8_t addr, uint8_t reg, uint8_t mask, uint8_t val)
 	k_mutex_unlock(&bus_lock);
 	return rc;
 }
+
+int sensors_reg_write(uint8_t addr, uint8_t reg, uint8_t val)
+{
+	int rc;
+
+	k_mutex_lock(&bus_lock, K_FOREVER);
+	rc = i2c_reg_write_byte(bus, addr, reg, val);
+	k_mutex_unlock(&bus_lock);
+	return rc;
+}

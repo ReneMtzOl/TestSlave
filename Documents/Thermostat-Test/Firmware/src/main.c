@@ -15,6 +15,7 @@
 #include "pir.h"
 #include "ui.h"
 #include "buttons.h"
+#include "pmic.h"
 #include "tca9534.h"
 #include "evlog.h"
 
@@ -55,6 +56,11 @@ static void update_screen(bool measure, bool force_full)
 			last_data.sht_rh_m, last_data.dps_t_mc, last_data.dps_p_pa, last_data.lux_m,
 			last_data.iox_in);
 	}
+	struct pmic_state ps;
+
+	if (pmic_read(&ps) == 0) {
+		ui_set_pmic(ps.vbat_mv, pmic_mode_short(ps.status));
+	}
 	ui_draw_dashboard(&last_data);
 	if (ui_present(force_full)) {
 		LOG_ERR("display refresh failed");
@@ -71,6 +77,8 @@ int main(void)
 	if (rc) {
 		LOG_ERR("sensors_init: %d", rc);
 	}
+	pmic_apply_config();
+
 	rc = pir_init();
 	if (rc) {
 		LOG_ERR("pir_init: %d", rc);

@@ -27,6 +27,7 @@ void sensors_scan(void);                       /* log all responding I2C address
 const struct device *sensors_bus(void);
 /* Raw register access on the shared bus (used for the nPM2100 PMIC at 0x74). */
 int  sensors_reg_read(uint8_t addr, uint8_t reg, uint8_t *v);
+int  sensors_reg_write(uint8_t addr, uint8_t reg, uint8_t val);
 int  sensors_reg_update(uint8_t addr, uint8_t reg, uint8_t mask, uint8_t val);
 int  sensors_set_led(uint8_t led_mask, bool on);
 

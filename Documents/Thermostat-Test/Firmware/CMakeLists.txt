@@ -14,6 +14,7 @@ target_sources(app PRIVATE
   src/evlog.c
   src/chirp_test.c
   src/sensors.c
+  src/pmic.c
   src/ui.c
   src/drivers/ssd168x.c
   src/drivers/gfx.c

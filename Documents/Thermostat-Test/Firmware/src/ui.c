@@ -134,6 +134,14 @@ static void row(int cx, int cy, int R, int yc, const char *text,
 }
 
 static char banner[24];
+static int pmic_vbat_mv;
+static char pmic_mode[8];
+
+void ui_set_pmic(int vbat_mv, const char *mode)
+{
+	pmic_vbat_mv = vbat_mv;
+	snprintf(pmic_mode, sizeof(pmic_mode), "%s", mode);
+}
 
 void ui_set_banner(const char *text)
 {
@@ -231,7 +239,12 @@ void ui_draw_dashboard(const struct sensor_data *d)
 	if (banner[0]) {
 		row(cx, cy, R, (R * 88) / 100, banner, F_SMALL, ARRAY_SIZE(F_SMALL), true);
 	} else {
-		snprintf(line, sizeof(line), "PIR x%u", (unsigned)pir_active_count());
+		if (pmic_mode[0]) {
+			snprintf(line, sizeof(line), "PIR x%u  %d.%02dV %s", (unsigned)pir_active_count(),
+				 pmic_vbat_mv / 1000, (pmic_vbat_mv % 1000) / 10, pmic_mode);
+		} else {
+			snprintf(line, sizeof(line), "PIR x%u", (unsigned)pir_active_count());
+		}
 		row(cx, cy, R, (R * 88) / 100, line, F_SMALL, ARRAY_SIZE(F_SMALL), true);
 	}
 

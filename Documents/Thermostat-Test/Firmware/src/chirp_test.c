@@ -29,6 +29,7 @@
 #include "gfx.h"
 #include "tca9534.h"
 #include "buttons.h"
+#include "pmic.h"
 #include <zephyr/drivers/gpio.h>
 
 static bool sleep_between = true;
@@ -52,8 +53,30 @@ static const char *npm_status_name(uint8_t st)
 	}
 }
 
+#define NPM_ADC_TASK   0x90
+#define NPM_ADC_CONFIG 0x91
+#define NPM_ADC_VBAT   0x96
+#define NPM_ADC_VOUT   0x99
+
+/* One instant ADC conversion; mode 0 = VBAT, 4 = VOUT (see Zephyr npm2100_vbat.c). */
+static int npm_adc(uint8_t mode, uint8_t result_reg, uint8_t *raw)
+{
+	int rc = sensors_reg_write(NPM_ADDR, NPM_ADC_CONFIG, mode);
+
+	rc |= sensors_reg_write(NPM_ADDR, NPM_ADC_TASK, 1);
+	k_busy_wait(300);
+	rc |= sensors_reg_read(NPM_ADDR, result_reg, raw);
+	return rc;
+}
+
 static void print_pmic(const struct shell *sh)
 {
+	uint8_t vb = 0, vo = 0;
+
+	if (npm_adc(0, NPM_ADC_VBAT, &vb) == 0 && npm_adc(4, NPM_ADC_VOUT, &vo) == 0) {
+		shell_print(sh, "nPM2100 VBAT = %d mV, VOUT = %d mV", (vb * 3200) / 256,
+			    1800 + (vo * 1500) / 256);
+	}
 	uint8_t oper = 0, st = 0, vout = 0, vsel = 0;
 	int rc = sensors_reg_read(NPM_ADDR, NPM_BOOST_STATUS0, &st);
 
@@ -497,8 +520,105 @@ static int cmd_tour(const struct shell *sh, size_t argc, char **argv)
 }
 
 /* chirp pmic [auto|hp|lp|pass|nohp]  -- changes only BOOST_OPER mode bits (volatile, voltage untouched) */
+static int pmic_watch(const struct shell *sh, int secs)
+{
+	uint32_t count[8] = { 0 }, changes = 0;
+	uint8_t prev = 0xFF, st;
+	int64_t t0 = k_uptime_get(), end = t0 + secs * 1000;
+	uint32_t samples = 0, printed = 0;
+
+	shell_print(sh, "watching BOOST running mode for %d s (run 'chirp burst' in the meantime)", secs);
+	while (k_uptime_get() < end) {
+		if (sensors_reg_read(NPM_ADDR, NPM_BOOST_STATUS0, &st) == 0) {
+			st &= 7;
+			samples++;
+			count[st]++;
+			if (st != prev) {
+				changes++;
+				if (printed < 40) {
+					shell_print(sh, "  +%6lld ms  -> %s", (long long)(k_uptime_get() - t0),
+						    npm_status_name(st));
+					printed++;
+				}
+				prev = st;
+			}
+		}
+		k_busy_wait(1500);
+		k_yield();
+	}
+	shell_print(sh, "%u samples, %u mode changes (%.1f per second)", samples, changes,
+		    (double)changes / secs);
+	static const char *const nm[] = { "HP", "LP", "ULP", "PASS", "DPS", "?", "?", "?" };
+
+	for (int i = 0; i < 5; i++) {
+		if (count[i]) {
+			shell_print(sh, "  %-4s %u samples (%u%%)", nm[i], count[i],
+				    samples ? (count[i] * 100) / samples : 0);
+		}
+	}
+	return 0;
+}
+
 static int cmd_pmic(const struct shell *sh, size_t argc, char **argv)
 {
+	if (argc >= 3 && strcmp(argv[1], "watch") == 0) {
+		return pmic_watch(sh, (int)strtol(argv[2], NULL, 0));
+	}
+	if (argc >= 3 && strcmp(argv[1], "log") == 0) {
+		/* chirp pmic log <secs>: VBAT / VOUT / boost mode every 0.5 s while you sweep the supply */
+		int secs = (int)strtol(argv[2], NULL, 0);
+		struct pmic_state st;
+
+		shell_print(sh, "logging for %d s: change the supply now, slowly", secs);
+		for (int i = 0; i < secs * 2; i++) {
+			if (pmic_read(&st) == 0) {
+				shell_print(sh, "t=%3d.%d s  VBAT=%4d mV  VOUT=%4d mV  boost=%s", i / 2, (i % 2) * 5,
+					    st.vbat_mv, st.vout_mv, pmic_mode_short(st.status));
+			}
+			k_msleep(500);
+		}
+		return 0;
+	}
+	if (argc >= 2 && strcmp(argv[1], "dump") == 0) {
+		/* BOOST block 0x20..0x37: VOUT, OPER, LIMIT, IBATLIM, VBATSEL, VBATMINL/H, VOUTMIN, STATUS */
+		for (int base = 0x20; base <= 0x37; base += 8) {
+			char line[96];
+			int n = snprintf(line, sizeof(line), "reg 0x%02x:", base);
+
+			for (int i = 0; i < 8 && base + i <= 0x37; i++) {
+				uint8_t v = 0;
+
+				sensors_reg_read(NPM_ADDR, base + i, &v);
+				n += snprintf(line + n, sizeof(line) - n, " %02x", v);
+			}
+			shell_print(sh, "%s", line);
+		}
+		return 0;
+	}
+	if (argc >= 2 && strcmp(argv[1], "restore") == 0) {
+		int rc = pmic_restore_defaults();
+
+		shell_print(sh, "boost settings restored to hardware defaults (rc=%d)", rc);
+		k_msleep(50);
+		print_pmic(sh);
+		return rc;
+	}
+	if (argc >= 3 && strcmp(argv[1], "vbatmin") == 0) {
+		int mv = (int)strtol(argv[2], NULL, 0);
+		int rc = pmic_set_vbatmin_mv(mv);
+
+		shell_print(sh, "boost VBATMIN -> %d mV (rc=%d; 650..3150, 50 mV steps, volatile)", mv, rc);
+		return rc;
+	}
+	if (argc >= 3 && strcmp(argv[1], "vout") == 0) {
+		int mv = (int)strtol(argv[2], NULL, 0);
+		int rc = (mv >= 2400) ? pmic_set_vout_mv(mv) : -EINVAL;
+
+		shell_print(sh, "boost VOUT -> %d mV (rc=%d; allowed 2400..3300, 50 mV steps, volatile)", mv, rc);
+		k_msleep(50);
+		print_pmic(sh);
+		return rc;
+	}
 	if (argc >= 2) {
 		static const struct { const char *n; uint8_t v; } modes[] = {
 			{ "auto", 0 }, { "hp", 1 }, { "lp", 2 }, { "pass", 3 }, { "nohp", 4 },
@@ -640,7 +760,7 @@ static int cmd_help(const struct shell *sh, size_t argc, char **argv)
 		"  chirp rot <0..3> | guide [on|off] | draw  orientation / alignment ring / redraw now\n"
 		"  chirp panel [w h] | frame               set panel size / draw test frame\n"
 		"  chirp tour [secs]                        numbered listening tour of every mode\n"
-		"  chirp pmic [auto|hp|lp|pass|nohp]       nPM2100 boost: read running mode / force a mode\n"
+		"  chirp pmic [auto|hp|lp|pass|nohp] | watch <s> | vout <mV> | dump   nPM2100 boost\n"
 		"  chirp mark | status | scan | pause | resume | led <1|2|both> <on|off>");
 	return 0;
 }
