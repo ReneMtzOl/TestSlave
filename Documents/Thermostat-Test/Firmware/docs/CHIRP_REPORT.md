@@ -33,6 +33,7 @@ No depende de la fuente de laboratorio, ni del PIR, ni de las lecturas I²C.
 
 ### Lo que está descartado
 
+- **Capacitores C58, C59 (VBAT) y C19 (VOUT):** quitados, y con L5 de 6.8 µH además: el chirrido sigue igual (pruebas del usuario).
 - **El inductor L5 como causa:** al sustituirlo por uno de 2.2 µH con 1.4 A de saturación (prueba del usuario) el chirrido es idéntico. La saturación del inductor no es el origen.
 - La fuente de laboratorio (la celda real también chirría).
 - El PIR y las lecturas de sensores (0 flancos del PIR con la lente tapada; sensores solos no producen el sonido).
@@ -101,6 +102,7 @@ La pieza es más larga que las pads 0603, así que queda apoyada sobre ambas pad
 ## Experimentos propuestos
 
 1. ~~Intercambiar L5~~ Hecho por el usuario con un inductor de 1.4 A de saturación: sin cambio. L5 descartado.
+1a. Hecho: quitar C58, C59 y C19, y L5 de 6.8 µH: sin cambio. **Pendientes: C17 (VINT, 10 µF 1206) y C16, que no se han tocado.**
 1b. **Modos del boost a voltaje fijo** (2.8 V): `chirp pmic hp`, `nohp`, `lp`, `auto` y en cada uno `chirp burst`, para ver si algún modo elimina el sonido.
 2. **Tocar con un palito de plástico** L5 y los cerámicos (C54, C58, C59, C19, C17) durante el refresco: la pieza que calla al apretarla es la que vibra.
 3. **Osciloscopio** con acople AC en VBAT y VOUT (TP43) durante el refresco, para medir la frecuencia del rizado.
