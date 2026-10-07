@@ -13,4 +13,8 @@ typedef void (*buttons_cb_t)(uint8_t pressed_mask);
 
 int buttons_init(buttons_cb_t cb);
 
+/* Diagnostics */
+uint32_t buttons_int_count(void);   /* INT interrupts received */
+int buttons_int_level(void);        /* current logical level of INT (1 = asserted/low) */
+
 #endif

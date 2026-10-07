@@ -59,8 +59,11 @@ The unused SX1262 / flash pins are left untouched by this firmware.
 4. **LFXO**: Y1 is on P1.00/P1.01 (correct XL1/XL2 pins). The firmware uses the internal RC
    low-frequency clock by default (see board defconfig) so it works even if Y1 is not fitted.
 5. **P1.02 / P1.03 are the NFC pins** of the nRF54L15 (datasheet table marks D9/P1.02 "NFC pin").
-   They are used here as plain GPIO (TCA9534 INT, nPM2100 GPIO1). That works as long as the NFCT
-   peripheral is not enabled (it isn't), but keep it in mind if NFC is ever added.
+   At reset `NFCT.PADCONFIG.ENABLE = 1`, which disconnects the pads from the GPIO block: they read 0
+   whatever the bias and never raise interrupts (measured on this board: `chirp pin 1 2`). They carry the
+   TCA9534 INT (buttons) and nPM2100 GPIO1 signals, so `src/drivers/buttons.c` clears the bit at boot
+   (`NRF_NFCT->PADCONFIG = 0`). Needed in every firmware that uses these pins; NFC itself can't be used.
+   For a future board revision, prefer non-NFC pins for interrupt signals.
 6. **Module VDD supply pin (B8).** The (draft v0.53, BM15C) datasheet table lists pad B8 `VDD` with
    a 1.7-2.7 V range and C8 `VDDM` as the 1.8-3.6 V main supply. The design ties both to VDD_IO
    (3.0-3.3 V). The text of that table is garbled in the PDF, so verify against the current

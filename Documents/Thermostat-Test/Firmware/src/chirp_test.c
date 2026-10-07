@@ -28,6 +28,8 @@
 #include "ui.h"
 #include "gfx.h"
 #include "tca9534.h"
+#include "buttons.h"
+#include <zephyr/drivers/gpio.h>
 
 static bool sleep_between = true;
 
@@ -530,6 +532,67 @@ static int cmd_burst(const struct shell *sh, size_t argc, char **argv)
 	return 0;
 }
 
+/* chirp iox [watch <secs>] -- raw TCA9534 inputs + INT line; press the Top Board buttons meanwhile */
+static void print_iox(const struct shell *sh)
+{
+	uint8_t in = 0;
+	int rc = sensors_reg_read(TCA9534_ADDR, 0x00, &in);
+
+	shell_print(sh, "TCA9534 in=0x%02x (rc=%d) P2/USR_BTN_2=%d P3/USR_BTN_1=%d P4/RST=%d P5/ENC=%d P6/WALL=%d | "
+			"INT asserted=%d, INT irqs=%u",
+		    in, rc, !!(in & IOX_USR_BTN_2), !!(in & IOX_USR_BTN_1), !!(in & IOX_RST_BTN),
+		    !!(in & IOX_ENC_BTN), !!(in & IOX_WALL_POWER), buttons_int_level(), buttons_int_count());
+}
+
+static int cmd_iox(const struct shell *sh, size_t argc, char **argv)
+{
+	if (argc >= 3 && strcmp(argv[1], "watch") == 0) {
+		int secs = (int)strtol(argv[2], NULL, 0);
+		uint8_t prev = 0xAA, in;
+		uint32_t pc = ~0U;
+
+		shell_print(sh, "watching %d s: press/release the Top Board buttons now", secs);
+		for (int t = 0; t < secs * 20; t++) {
+			if (sensors_reg_read(TCA9534_ADDR, 0x00, &in) == 0 &&
+			    (in != prev || buttons_int_count() != pc)) {
+				print_iox(sh);
+				prev = in;
+				pc = buttons_int_count();
+			}
+			k_msleep(50);
+		}
+		return 0;
+	}
+	print_iox(sh);
+	return 0;
+}
+
+/* chirp pin <port> <pin>: raw level with no bias / pull-up / pull-down (tells driven from floating) */
+static int cmd_pin(const struct shell *sh, size_t argc, char **argv)
+{
+	if (argc < 3) {
+		shell_error(sh, "usage: chirp pin <port 0..2> <pin>");
+		return -EINVAL;
+	}
+	int port = (int)strtol(argv[1], NULL, 0), pin = (int)strtol(argv[2], NULL, 0);
+	const struct device *g = port == 0 ? DEVICE_DT_GET(DT_NODELABEL(gpio0)) :
+				 port == 1 ? DEVICE_DT_GET(DT_NODELABEL(gpio1)) :
+					     DEVICE_DT_GET(DT_NODELABEL(gpio2));
+	static const struct { const char *n; gpio_flags_t f; } cfg[] = {
+		{ "no bias ", GPIO_INPUT },
+		{ "pull-up ", GPIO_INPUT | GPIO_PULL_UP },
+		{ "pull-down", GPIO_INPUT | GPIO_PULL_DOWN },
+	};
+
+	for (size_t i = 0; i < ARRAY_SIZE(cfg); i++) {
+		gpio_pin_configure(g, pin, cfg[i].f);
+		k_busy_wait(2000);
+		shell_print(sh, "P%d.%02d %s -> %d", port, pin, cfg[i].n, gpio_pin_get_raw(g, pin));
+	}
+	gpio_pin_configure(g, pin, GPIO_INPUT | GPIO_PULL_UP);
+	return 0;
+}
+
 static int cmd_mark(const struct shell *sh, size_t argc, char **argv)
 {
 	evlog_add(EV_MARK, 0);
@@ -604,6 +667,8 @@ SHELL_STATIC_SUBCMD_SET_CREATE(chirp_cmds,
 	SHELL_CMD(tour, NULL, "tour [secs] numbered listening tour of all modes", cmd_tour),
 	SHELL_CMD(pmic, NULL, "pmic [auto|hp|lp|pass|nohp] nPM2100 boost mode", cmd_pmic),
 	SHELL_CMD(burst, NULL, "burst: same as a Top Board button press", cmd_burst),
+	SHELL_CMD(iox, NULL, "iox [watch <secs>] raw expander inputs / INT line", cmd_iox),
+	SHELL_CMD(pin, NULL, "pin <port> <pin> raw level with/without pulls", cmd_pin),
 	SHELL_CMD(mark, NULL, "insert a marker in the log", cmd_mark),
 	SHELL_CMD(pause, NULL, "pause the dashboard loop", cmd_pause),
 	SHELL_CMD(resume, NULL, "resume the dashboard loop", cmd_resume),
