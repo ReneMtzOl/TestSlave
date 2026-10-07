@@ -46,6 +46,17 @@ No depende de la fuente de laboratorio, ni del PIR, ni de las lecturas I²C.
 - Si el modo HP forzado elimina el sonido a cualquier voltaje (a 2.2 V y menos se oyó igual).
 - Un refresco del e-ink dio timeouts de 12 s en un momento de las pruebas con VOUT reprogramado; con los ajustes de fábrica el refresco completo dura 3.6 s. Causa no aislada.
 
+## Pruebas adicionales (sin debugger, solo fuente + firmware de pruebas)
+
+- **Pass-through = silencio** (VOUT reprogramado a 2.8 V con la fuente a 3.0 V): mismo voltaje, misma carga, mismos componentes; solo cambia que el boost no conmuta. El sonido lo produce la conmutación del boost.
+- **Quitar C58/C59/C19 y L5 de 6.8 µH, a 2.4 V:** sigue sonando, **también en reposo**.
+- **Datos de la hoja de Nordic (v0.7):** corriente de reposo de la batería por modo: pass-through 170 nA, ULP 300 nA, LP 2.7 µA, **HP 7.2 mA**.
+  El modo HP no es viable en un producto a pilas; ULP/LP regulan por ráfagas y a carga muy baja esas ráfagas pueden caer en banda audible. En LP/HP forzado el boost aún puede entrar en pass-through si VBAT > VTARGET + 100 mV.
+- **Sondeo de la consola RTT:** el firmware de pruebas tiene `SHELL_RTT_RX_POLL_PERIOD = 10 ms`: la CPU despierta a 100 Hz aunque no haya debugger. Eso puede contribuir al sonido en reposo.
+  Se añadió la variante **quiet** (`prj_quiet.conf`, sin shell, sin logs, sin RTT) para medir el ruido real:
+  `.	oolsw.ps1 pristine -Variant quiet` y `.	oolsw.ps1 flash -Variant quiet` (compila en `build_quiet/`).
+- **Restricción del producto:** la flash W25Q128 se usará para guardar datos periódicamente con baterías. Su mínimo es **2.7 V**, así que `NPM_VOUT_MV` no puede bajar de ~2.8 V si se escribe en la flash; el pass-through como mitigación solo cubre VBAT > ~2.8 V. Las escrituras/borrados a flash además son cargas pulsadas de decenas de mA sobre el boost.
+
 ## Hallazgos de BOM y diseño
 
 - **L5 (inductor del boost del nPM2100):** Murata LQM18PN2R2MFRL, 2.2 µH ±20 %, 0603, 750 mA nominales, 300 mΩ.

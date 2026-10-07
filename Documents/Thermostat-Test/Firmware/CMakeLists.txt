@@ -12,7 +12,6 @@ target_include_directories(app PRIVATE src src/drivers)
 target_sources(app PRIVATE
   src/main.c
   src/evlog.c
-  src/chirp_test.c
   src/sensors.c
   src/pmic.c
   src/ui.c
@@ -27,3 +26,8 @@ target_sources(app PRIVATE
   src/drivers/dps368.c
   src/drivers/veml6035.c
 )
+
+# Diagnostic shell commands only exist when the shell does (see prj_quiet.conf)
+if(CONFIG_SHELL)
+  target_sources(app PRIVATE src/chirp_test.c)
+endif()

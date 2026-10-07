@@ -22,12 +22,16 @@ param(
     [int]$SpeedKHz = 4000,                # SWD clock
     [string]$NcsVersion = 'v3.4.1',
     [string]$Board = 'thermostat_bm15e/nrf54l15/cpuapp',
-    [string]$Snr                          # J-Link serial number if several probes are attached
+    [string]$Snr,                         # J-Link serial number if several probes are attached
+    [ValidateSet('', 'quiet')]
+    [string]$Variant = ''                 # 'quiet' = no RTT shell/log (no 100 Hz poll wake-ups); builds into build_quiet/
 )
 
 $ErrorActionPreference = 'Stop'
 $FwDir    = Split-Path -Parent $PSScriptRoot
-$BuildDir = Join-Path $FwDir 'build'
+$BuildName = if ($Variant) { "build_$Variant" } else { 'build' }
+$BuildDir = Join-Path $FwDir $BuildName
+$VariantArgs = if ($Variant) { @('--', "-DFILE_SUFFIX=$Variant") } else { @() }
 $Nrfutil  = Join-Path $env:USERPROFILE 'nrf-tools\nrfutil.exe'
 $Device   = 'NRF54L15_M33'
 $Scratch  = Join-Path $env:TEMP 'thermostat-fw'
@@ -69,10 +73,10 @@ function Invoke-West([string[]]$WestArgs) {
 
 switch ($Command) {
     'build' {
-        Invoke-West @('build', '-b', $Board, '-d', 'build', '--no-sysbuild')
+        Invoke-West (@('build', '-b', $Board, '-d', $BuildName, '--no-sysbuild') + $VariantArgs)
     }
     'pristine' {
-        Invoke-West @('build', '-b', $Board, '-d', 'build', '--no-sysbuild', '-p', 'always')
+        Invoke-West (@('build', '-b', $Board, '-d', $BuildName, '--no-sysbuild', '-p', 'always') + $VariantArgs)
     }
     'clean' {
         if (Test-Path $BuildDir) { Remove-Item -Recurse -Force $BuildDir }
