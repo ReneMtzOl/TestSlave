@@ -1,0 +1,135 @@
+/*
+ * Thermostat firmware (nRF54L15 / BM15E)
+ *
+ *  - e-ink dashboard (SSD168x) on FPC1
+ *  - I2C sensors: TMP119 x2, SHT4x, DPS368, VEML6035 (+ TCA9534 expander)
+ *  - PIR motion sensor on P0.01
+ *  - RTT shell with `chirp` commands to investigate the audible noise that
+ *    appears when sensors are measured and the display is refreshed.
+ */
+#include <zephyr/kernel.h>
+#include <zephyr/logging/log.h>
+#include "app.h"
+#include "ssd168x.h"
+#include "sensors.h"
+#include "pir.h"
+#include "ui.h"
+#include "buttons.h"
+#include "tca9534.h"
+#include "evlog.h"
+
+LOG_MODULE_REGISTER(app, LOG_LEVEL_INF);
+
+volatile bool app_paused;
+
+static K_SEM_DEFINE(wake_sem, 0, 1);
+static struct sensor_data last_data;
+static volatile bool burst_pending;
+
+void app_trigger_burst(void)
+{
+	burst_pending = true;
+	k_sem_give(&wake_sem);
+}
+
+/* Top Board button -> wait, then measure + refresh the screen back to back. */
+static void on_button(uint8_t pressed)
+{
+	if (pressed & (IOX_USR_BTN_1 | IOX_USR_BTN_2)) {
+		app_trigger_burst();
+	}
+}
+
+/* Any settled PIR change (also during warm-up) asks for a quick redraw. */
+static void on_pir(bool active, int64_t t_ms)
+{
+	k_sem_give(&wake_sem);
+}
+
+static void update_screen(bool measure, bool force_full)
+{
+	if (measure) {
+		sensors_read(&last_data);
+		LOG_INF("T[0x48]=%d T[0x49]=%d SHT=%d/%d DPS=%d/%dPa lux=%d iox=0x%02x (mdegC, m%%RH, mlux)",
+			last_data.tmp119_a_mc, last_data.tmp119_b_mc, last_data.sht_t_mc,
+			last_data.sht_rh_m, last_data.dps_t_mc, last_data.dps_p_pa, last_data.lux_m,
+			last_data.iox_in);
+	}
+	ui_draw_dashboard(&last_data);
+	if (ui_present(force_full)) {
+		LOG_ERR("display refresh failed");
+	}
+}
+
+int main(void)
+{
+	int rc;
+
+	LOG_INF("Thermostat firmware booting (%s)", CONFIG_BOARD_TARGET);
+
+	rc = sensors_init();
+	if (rc) {
+		LOG_ERR("sensors_init: %d", rc);
+	}
+	rc = pir_init();
+	if (rc) {
+		LOG_ERR("pir_init: %d", rc);
+	}
+	pir_set_callback(on_pir);
+
+	rc = eink_init();
+	if (rc) {
+		LOG_ERR("eink_init: %d (check FPC1 / panel)", rc);
+	}
+	ui_init();
+
+	rc = buttons_init(on_button);
+	if (rc) {
+		LOG_ERR("buttons_init: %d", rc);
+	}
+
+	update_screen(true, true);
+
+	int64_t last_refresh = k_uptime_get();
+	int64_t last_measure = last_refresh;
+
+	for (;;) {
+		bool pir_event = (k_sem_take(&wake_sem, K_SECONDS(CONFIG_SENSOR_PERIOD_S)) == 0);
+
+		if (burst_pending) {
+			burst_pending = false;
+			LOG_INF("burst: waiting %d ms, then %d measure+refresh cycles", CONFIG_BURST_DELAY_MS,
+				CONFIG_BURST_COUNT);
+			evlog_clear();
+			k_msleep(CONFIG_BURST_DELAY_MS);
+			for (int i = 0; i < CONFIG_BURST_COUNT; i++) {
+				update_screen(true, false);
+				LOG_INF("burst %d/%d done (BUSY %u ms)", i + 1, CONFIG_BURST_COUNT,
+					eink_last_refresh_ms());
+			}
+			last_refresh = k_uptime_get();
+			last_measure = last_refresh;
+			k_sem_reset(&wake_sem);
+			continue;
+		}
+		if (app_paused) {
+			continue;
+		}
+		/* Protect the panel from bursts: at least UI_MIN_REFRESH_MS between refreshes. */
+		int64_t since = k_uptime_get() - last_refresh;
+
+		if (since < CONFIG_UI_MIN_REFRESH_MS) {
+			k_msleep(CONFIG_UI_MIN_REFRESH_MS - since);
+		}
+		/* PIR events only redraw (cached sensor data); the periodic wake also measures. */
+		bool measure = !pir_event ||
+			       (k_uptime_get() - last_measure) >= CONFIG_SENSOR_PERIOD_S * 1000;
+
+		update_screen(measure, false);
+		last_refresh = k_uptime_get();
+		if (measure) {
+			last_measure = last_refresh;
+		}
+	}
+	return 0;
+}

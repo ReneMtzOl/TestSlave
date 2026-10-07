@@ -1,0 +1,8 @@
+# SPDX-License-Identifier: Apache-2.0
+
+CONFIG_GPIO=y
+CONFIG_ARM_MPU=y
+
+# Low-frequency clock: use the internal RC so the board works whether or not
+# Y1 (32.768 kHz, P1.00/P1.01) is fitted. Switch to XTAL for lower sleep current.
+CONFIG_CLOCK_CONTROL_NRF_K32SRC_RC=y

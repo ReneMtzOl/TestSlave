@@ -1,0 +1,83 @@
+# SPDX-License-Identifier: Apache-2.0
+
+mainmenu "Thermostat firmware"
+
+menu "Thermostat application"
+
+config EINK_WIDTH
+	int "E-ink panel width in pixels (source lines, byte-packed axis)"
+	default 800
+	help
+	  Panel resolution as the controller sees it (RAM X axis x RAM Y axis).
+	  800x480 = 4.26" ET042EP02-YR / GDEQ0426T82 (SSD1677, this project),
+	  400x300 = 4.2" (SSD1683), 122x250 = 2.13" (SSD1680), 200x200 = 1.54" (SSD1681).
+
+config EINK_HEIGHT
+	int "E-ink panel height in pixels (gate lines)"
+	default 480
+
+config UI_ROTATION
+	int "UI rotation in degrees (0, 90, 180, 270)"
+	default 0
+	help
+	  0 means the controller X axis is horizontal on screen. Change it to match how
+	  the panel is mounted in the enclosure (also adjustable live: chirp rot <0..3>).
+
+config UI_MIRROR
+	bool "Mirror the UI vertically (compensates the panel scan direction / mounting)"
+	default y
+
+config UI_CIRCLE_DIAMETER
+	int "Diameter in pixels of the visible circle of the enclosure (0 = 2/3 of the short side)"
+	default 440
+	help
+	  Measured from a photo: the window shows ~488 px of the 480 px panel height.
+	  Tune live with: chirp circle <diameter> [dx dy]  and  chirp guide on.
+
+config UI_CENTER_DX
+	int "Circle centre offset along the panel X axis (long side), panel pixels"
+	default 33
+
+config UI_CENTER_DY
+	int "Circle centre offset along the panel Y axis (short side), panel pixels"
+	default 0
+
+config EINK_FULL_EVERY_N
+	int "Do a full refresh every N partial refreshes (clears ghosting)"
+	default 20
+
+config SENSOR_PERIOD_S
+	int "Seconds between sensor measurements / UI refresh"
+	default 10
+
+config UI_MIN_REFRESH_MS
+	int "Minimum time between display refreshes (ms)"
+	default 2000
+	help
+	  PIR events redraw the screen immediately but never faster than this.
+
+config BURST_DELAY_MS
+	int "Delay after a Top Board button press before the refresh burst (ms)"
+	default 3000
+
+config BURST_COUNT
+	int "Number of back-to-back measure+refresh cycles in a burst"
+	default 10
+
+config PIR_ACTIVE_HIGH
+	bool "PIR output is high when motion is detected"
+	default y
+
+config PIR_WARMUP_S
+	int "PIR stabilisation time after power-up (s) before events are trusted"
+	default 30
+	help
+	  Panasonic PaPIRs sensors need a stabilisation period after power-on.
+
+config PIR_HOLD_S
+	int "Seconds the UI keeps showing 'motion' after the last PIR edge"
+	default 30
+
+endmenu
+
+source "Kconfig.zephyr"

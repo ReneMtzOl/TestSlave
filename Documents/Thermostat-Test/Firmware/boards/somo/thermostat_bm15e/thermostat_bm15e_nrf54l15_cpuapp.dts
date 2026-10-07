@@ -1,0 +1,114 @@
+/*
+ * Thermostat main board: Fanstel BM15E (nRF54L15).
+ * Pin assignment taken from the KiCad netlist (see docs/HARDWARE_NOTES.md).
+ *
+ * SPDX-License-Identifier: Apache-2.0
+ */
+
+/dts-v1/;
+
+#include <nordic/nrf54l15_cpuapp.dtsi>
+#include "thermostat_bm15e_nrf54l15-pinctrl.dtsi"
+
+/ {
+	compatible = "somo,thermostat-bm15e-nrf54l15-cpuapp";
+	model = "Thermostat BM15E nRF54L15 Application MCU";
+
+	chosen {
+		zephyr,code-partition = &slot0_partition;
+		zephyr,sram = &cpuapp_sram;
+		zephyr,flash-controller = &rram_controller;
+		zephyr,flash = &cpuapp_rram;
+	};
+
+	/* Board signals read by the application through DT_PATH(zephyr_user). */
+	zephyr,user {
+		/* E-ink (FPC1) */
+		eink-dc-gpios   = <&gpio1 6 GPIO_ACTIVE_HIGH>;
+		eink-cs-gpios   = <&gpio1 7 GPIO_ACTIVE_LOW>;
+		eink-rst-gpios  = <&gpio1 8 GPIO_ACTIVE_LOW>;
+		eink-busy-gpios = <&gpio2 8 GPIO_ACTIVE_HIGH>;
+
+		/* Sensors Board PIR (via J4.8 -> R19/R20 divider) */
+		pir-gpios       = <&gpio0 1 GPIO_ACTIVE_HIGH>;
+
+		/* Interrupt lines (not used yet) */
+		temp-int-gpios  = <&gpio0 2 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+		iox-int-gpios   = <&gpio1 2 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+		npm-gpio1-gpios = <&gpio1 3 GPIO_ACTIVE_HIGH>;
+		enc-a-gpios     = <&gpio0 3 GPIO_ACTIVE_HIGH>;
+		enc-b-gpios     = <&gpio0 4 GPIO_ACTIVE_HIGH>;
+	};
+};
+
+&cpuapp_sram {
+	status = "okay";
+};
+
+&lfxo {
+	load-capacitors = "internal";
+	load-capacitance-femtofarad = <17000>;
+};
+
+&hfxo {
+	load-capacitors = "internal";
+	load-capacitance-femtofarad = <15000>;
+};
+
+&regulators {
+	status = "okay";
+};
+
+&vregmain {
+	status = "okay";
+	regulator-initial-mode = <NRF5X_REG_MODE_DCDC>;
+};
+
+&grtc {
+	owned-channels = <0 1 2 3 4 5 6 7 8 9 10 11>;
+	/* Channels 7-11 reserved for Zero Latency IRQs, 3-4 for FLPR */
+	child-owned-channels = <3 4 7 8 9 10 11>;
+	status = "okay";
+};
+
+&gpio0 {
+	status = "okay";
+};
+
+&gpio1 {
+	status = "okay";
+};
+
+&gpio2 {
+	status = "okay";
+};
+
+&gpiote20 {
+	status = "okay";
+};
+
+&gpiote30 {
+	status = "okay";
+};
+
+&clock {
+	status = "okay";
+};
+
+&spi21 {
+	status = "okay";
+	pinctrl-0 = <&spi21_default>;
+	pinctrl-1 = <&spi21_sleep>;
+	pinctrl-names = "default", "sleep";
+};
+
+&i2c22 {
+	status = "okay";
+	clock-frequency = <I2C_BITRATE_FAST>;
+	pinctrl-0 = <&i2c22_default>;
+	pinctrl-1 = <&i2c22_sleep>;
+	pinctrl-names = "default", "sleep";
+};
+
+/* Default memory partition configuration */
+#include <vendor/nordic/nrf54l15_cpuapp_partition.dtsi>

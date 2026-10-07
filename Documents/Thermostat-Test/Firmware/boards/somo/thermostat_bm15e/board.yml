@@ -1,0 +1,5 @@
+board:
+  name: thermostat_bm15e
+  full_name: Thermostat main board (Fanstel BM15E / nRF54L15)
+  socs:
+    - name: nrf54l15

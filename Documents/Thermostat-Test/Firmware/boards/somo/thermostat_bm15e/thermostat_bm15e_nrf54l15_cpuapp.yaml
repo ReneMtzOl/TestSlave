@@ -1,0 +1,13 @@
+identifier: thermostat_bm15e/nrf54l15/cpuapp
+name: Thermostat-BM15E-nRF54L15-Application
+type: mcu
+arch: arm
+toolchain:
+  - gnuarmemb
+  - zephyr
+ram: 188
+flash: 1428
+supported:
+  - gpio
+  - i2c
+  - spi
