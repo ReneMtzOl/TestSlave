@@ -33,13 +33,15 @@ No depende de la fuente de laboratorio, ni del PIR, ni de las lecturas I²C.
 
 ### Lo que está descartado
 
+- **El inductor L5 como causa:** al sustituirlo por uno de 2.2 µH con 1.4 A de saturación (prueba del usuario) el chirrido es idéntico. La saturación del inductor no es el origen.
 - La fuente de laboratorio (la celda real también chirría).
 - El PIR y las lecturas de sensores (0 flancos del PIR con la lente tapada; sensores solos no producen el sonido).
 - La electrónica del propio panel como origen único: con el boost en pass-through el mismo refresco no suena.
 
 ### Lo que **no** está confirmado
 
-- Qué componente vibra (L5, los cerámicos de VBAT/VOUT/VINT o el layout).
+- Qué componente vibra (tras descartar L5: los cerámicos de VBAT/VOUT/VINT, o el comportamiento del propio PMIC bajo la carga pulsada del refresco).
+- Si el modo **HP forzado con VBAT estable** (p. ej. 2.8 V, sin piso `VBATMIN`) elimina el sonido: el único HP probado fue mezclado con la oscilación a 2.2 V.
 - Si el modo HP forzado elimina el sonido a cualquier voltaje (a 2.2 V y menos se oyó igual).
 - Un refresco del e-ink dio timeouts de 12 s en un momento de las pruebas con VOUT reprogramado; con los ajustes de fábrica el refresco completo dura 3.6 s. Causa no aislada.
 
@@ -98,7 +100,8 @@ La pieza es más larga que las pads 0603, así que queda apoyada sobre ambas pad
 
 ## Experimentos propuestos
 
-1. **Intercambiar L5** por una de las piezas de la tabla en una tarjeta que chirría. Si baja o desaparece, el inductor era el límite.
+1. ~~Intercambiar L5~~ Hecho por el usuario con un inductor de 1.4 A de saturación: sin cambio. L5 descartado.
+1b. **Modos del boost a voltaje fijo** (2.8 V): `chirp pmic hp`, `nohp`, `lp`, `auto` y en cada uno `chirp burst`, para ver si algún modo elimina el sonido.
 2. **Tocar con un palito de plástico** L5 y los cerámicos (C54, C58, C59, C19, C17) durante el refresco: la pieza que calla al apretarla es la que vibra.
 3. **Osciloscopio** con acople AC en VBAT y VOUT (TP43) durante el refresco, para medir la frecuencia del rizado.
 4. **Cambiar o poner en paralelo** los 22 µF de VBAT por otros de menor valor o de otro fabricante.
