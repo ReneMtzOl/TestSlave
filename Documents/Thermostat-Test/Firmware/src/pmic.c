@@ -103,6 +103,24 @@ int pmic_restore_defaults(void)
 	return rc;
 }
 
+static atomic_t hp_holders;
+
+void pmic_hp_acquire(void)
+{
+	if (atomic_inc(&hp_holders) == 0) {
+		pmic_set_boost_mode(1);
+		k_msleep(CONFIG_NPM_HP_HEAD_MS);
+	}
+}
+
+void pmic_hp_release(void)
+{
+	if (atomic_dec(&hp_holders) == 1) {
+		k_msleep(CONFIG_NPM_HP_TAIL_MS);
+		pmic_set_boost_mode(0);
+	}
+}
+
 int pmic_apply_config(void)
 {
 	int rc = 0;

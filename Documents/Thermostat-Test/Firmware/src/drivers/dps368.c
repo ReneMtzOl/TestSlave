@@ -118,6 +118,7 @@ static int raw24(struct dps368 *d, uint8_t reg, uint8_t cmd, uint8_t rdy, int32_
 	if (rc) {
 		return rc;
 	}
+	k_msleep(4);                 /* a 1x conversion takes ~3.6 ms: no 1 kHz polling meanwhile */
 	rc = wait_flag(d, rdy, 60);
 	if (rc) {
 		return rc;

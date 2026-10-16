@@ -2,3 +2,5 @@ build/
 build_*/
 __pycache__/
 *.pyc
+flash_last.txt
+flash_log.txt

@@ -86,6 +86,22 @@ config NPM_VBATMIN_MV
 	  under-voltage floor so a depleted or wrong (1-cell) source is not boosted.
 	  Behaviour at low input must be verified on hardware.
 
+config NPM_REFRESH_MODE
+	int "nPM2100 boost mode held during every display refresh: 0 automatic, 1 HP, 2 pass-through"
+	default 1
+	help
+	  In automatic mode the pulsed load of the e-ink refresh makes the boost audible (measured on
+	  this board). Holding HP (continuous switching) or pass-through during the refresh is silent.
+	  HP costs ~7 mA but only for the 0.5-3.6 s of the refresh, and keeps VOUT regulated (flash-safe).
+
+config NPM_HP_HEAD_MS
+	int "Milliseconds to hold the forced boost mode before the panel starts the refresh"
+	default 20
+
+config NPM_HP_TAIL_MS
+	int "Milliseconds to hold the forced boost mode after the panel finished (incl. deep sleep)"
+	default 100
+
 config PIR_ACTIVE_HIGH
 	bool "PIR output is high when motion is detected"
 	default y

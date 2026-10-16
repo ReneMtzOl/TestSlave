@@ -14,6 +14,8 @@ void ui_set_circle(int diameter, int dx_native, int dy_native);   /* panel-nativ
 void ui_show_guide(bool on);                  /* draw the visible-circle outline */
 void ui_draw_dashboard(const struct sensor_data *d);
 void ui_set_pmic(int vbat_mv, const char *boost_mode);   /* shown on the bottom row */
+void ui_set_refresh_pmic_mode(int m);          /* during each refresh: 0 leave PMIC alone, 1 force boost HP, 2 force pass-through */
+int  ui_get_refresh_pmic_mode(void);
 void ui_set_banner(const char *text);          /* replaces the PIR counter row; NULL clears */
 void ui_draw_message(const char *title, const char *line2, const char *line3);   /* full-screen notice */
 void ui_draw_test_pattern(int step);              /* checkerboard/bars used by chirp tests */

@@ -57,6 +57,24 @@ No depende de la fuente de laboratorio, ni del PIR, ni de las lecturas I²C.
   `.	oolsw.ps1 pristine -Variant quiet` y `.	oolsw.ps1 flash -Variant quiet` (compila en `build_quiet/`).
 - **Restricción del producto:** la flash W25Q128 se usará para guardar datos periódicamente con baterías. Su mínimo es **2.7 V**, así que `NPM_VOUT_MV` no puede bajar de ~2.8 V si se escribe en la flash; el pass-through como mitigación solo cubre VBAT > ~2.8 V. Las escrituras/borrados a flash además son cargas pulsadas de decenas de mA sobre el boost.
 
+
+## Mitigacion por firmware: HP durante el ciclo activo (resultados del usuario)
+
+El firmware mantiene el boost en HP (2 MHz) durante cada ciclo activo (lectura de sensores + dibujo + refresco + deep-sleep del panel)
+y lo devuelve a automatico despues (`NPM_REFRESH_MODE = 1`, `NPM_HP_HEAD_MS = 20`, `NPM_HP_TAIL_MS = 100`).
+Variante silenciosa (`-Variant quiet`, sin consola RTT), DP832A con limite de 50 mA:
+
+| Fuente | Prueba | Resultado |
+|---|---|---|
+| 3.2 V | mano frente al PIR | silencio total (pass-through) |
+| 3.0 / 2.9 / 2.8 / 2.5 V | mano frente al PIR | suena poco |
+| 2.5 V | solo refrescos | casi silencioso, rafagas muy pequenas |
+| 2.5 V, tras HP durante todo el ciclo y sin sondeo rapido en sensores | PIR / refrescos | residuo "mucho menor, casi no se oye" |
+
+Sin modo forzado el refresco suena "muy feo". Con HP o pass-through forzados durante el refresco queda casi silencioso.
+**Pendiente:** el requisito del producto es silencio absoluto; con esta mitigacion queda un residuo casi inaudible. Siguientes pasos en
+`docs/` y en el prompt de pruebas de cambio dinamico LP/HP.
+
 ## Hallazgos de BOM y diseño
 
 - **L5 (inductor del boost del nPM2100):** Murata LQM18PN2R2MFRL, 2.2 µH ±20 %, 0603, 750 mA nominales, 300 mΩ.

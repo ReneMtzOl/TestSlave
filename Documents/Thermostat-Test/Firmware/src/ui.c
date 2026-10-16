@@ -4,6 +4,7 @@
 #include "ui.h"
 #include "gfx.h"
 #include "pir.h"
+#include "pmic.h"
 
 static uint32_t since_full;
 
@@ -295,12 +296,35 @@ void ui_draw_test_pattern(int step)
 	gfx_text(4, 4, s, 2, true);
 }
 
+static int refresh_pmic_mode = CONFIG_NPM_REFRESH_MODE;
+
+void ui_set_refresh_pmic_mode(int m) { refresh_pmic_mode = m; }
+
+int ui_get_refresh_pmic_mode(void) { return refresh_pmic_mode; }
+
 int ui_present_mode(enum eink_refresh mode, bool sleep_after)
 {
+	/*
+	 * The pulsed load of the panel makes the boost audible in automatic mode. Hold it in a steady
+	 * mode while the panel works: HP (switches continuously, nestable with the caller's hold) or
+	 * pass-through (not switching, VOUT follows the battery).
+	 */
+	if (refresh_pmic_mode == 1) {
+		pmic_hp_acquire();
+	} else if (refresh_pmic_mode == 2) {
+		pmic_set_boost_mode(3);
+		k_msleep(CONFIG_NPM_HP_HEAD_MS);
+	}
 	int rc = eink_refresh(mode);
 
 	if (rc == 0 && sleep_after) {
-		rc = eink_sleep();
+		rc = eink_sleep();        /* the panel's power-down is also a load step */
+	}
+	if (refresh_pmic_mode == 1) {
+		pmic_hp_release();
+	} else if (refresh_pmic_mode == 2) {
+		k_msleep(CONFIG_NPM_HP_TAIL_MS);
+		pmic_set_boost_mode(0);
 	}
 	return rc;
 }

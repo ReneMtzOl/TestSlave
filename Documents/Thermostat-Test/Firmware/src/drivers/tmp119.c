@@ -26,15 +26,17 @@ int tmp119_probe(const struct device *bus, uint8_t addr)
 int tmp119_read_mc(const struct device *bus, uint8_t addr, int32_t *mdeg)
 {
 	uint16_t cfg, raw;
-	int rc, tries = 60;
+	int rc, tries = 30;
 
 	rc = i2c_wr16_be(bus, addr, REG_CFG, CFG_ONESHOT_AVG8);
 	if (rc) {
 		return rc;
 	}
-	/* Averaging 8 samples takes ~125 ms; poll DATA_READY. Reading CFG clears the flag. */
+	/* Averaging 8 samples takes ~125 ms. Sleep through it in one go: polling every 10 ms would wake
+	 * the CPU at 100 Hz, an audible-rate load on the supply. Then poll DATA_READY (clears on read). */
+	k_msleep(125);
 	do {
-		k_msleep(10);
+		k_msleep(5);
 		rc = i2c_rd16_be(bus, addr, REG_CFG, &cfg);
 		if (rc) {
 			return rc;

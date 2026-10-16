@@ -26,9 +26,11 @@ volatile bool app_paused;
 static K_SEM_DEFINE(wake_sem, 0, 1);
 static struct sensor_data last_data;
 static volatile bool burst_pending;
+static volatile int burst_pmic_mode;   /* 0 none, 1 HP, 2 pass-through during each refresh of the burst */
 
 void app_trigger_burst(void)
 {
+	burst_pmic_mode = 0;
 	burst_pending = true;
 	k_sem_give(&wake_sem);
 }
@@ -36,8 +38,11 @@ void app_trigger_burst(void)
 /* Top Board button -> wait, then measure + refresh the screen back to back. */
 static void on_button(uint8_t pressed)
 {
+	/* SW2 (USR_BTN_1): burst holding the boost in HP during each refresh.
+	 * SW4 (USR_BTN_2): burst holding it in pass-through during each refresh. */
 	if (pressed & (IOX_USR_BTN_1 | IOX_USR_BTN_2)) {
 		app_trigger_burst();
+		burst_pmic_mode = (pressed & IOX_USR_BTN_1) ? 1 : 2;
 	}
 }
 
@@ -49,6 +54,12 @@ static void on_pir(bool active, int64_t t_ms)
 
 static void update_screen(bool measure, bool force_full)
 {
+	/* Keep the boost in HP across the whole active period (sensor reads included), not only the refresh. */
+	bool hold = (ui_get_refresh_pmic_mode() == 1);
+
+	if (hold) {
+		pmic_hp_acquire();
+	}
 	if (measure) {
 		sensors_read(&last_data);
 		LOG_INF("T[0x48]=%d T[0x49]=%d SHT=%d/%d DPS=%d/%dPa lux=%d iox=0x%02x (mdegC, m%%RH, mlux)",
@@ -64,6 +75,9 @@ static void update_screen(bool measure, bool force_full)
 	ui_draw_dashboard(&last_data);
 	if (ui_present(force_full)) {
 		LOG_ERR("display refresh failed");
+	}
+	if (hold) {
+		pmic_hp_release();
 	}
 }
 
@@ -115,7 +129,9 @@ int main(void)
 
 			/* Tell the user right away that the press was seen. */
 			snprintf(l2, sizeof(l2), "Refrescando x%d", CONFIG_BURST_COUNT);
-			snprintf(l3, sizeof(l3), "en %d s...", CONFIG_BURST_DELAY_MS / 1000);
+			snprintf(l3, sizeof(l3), "%s en %d s", burst_pmic_mode == 1 ? "boost HP" :
+				 burst_pmic_mode == 2 ? "pass-through" : "auto", CONFIG_BURST_DELAY_MS / 1000);
+			ui_set_refresh_pmic_mode(burst_pmic_mode);
 			ui_draw_message("BOTON DETECTADO", l2, l3);
 			ui_present_mode(EINK_PARTIAL, false);   /* notice: quick, no flash */
 
@@ -132,6 +148,7 @@ int main(void)
 					eink_last_refresh_ms());
 			}
 			ui_set_banner(NULL);
+			ui_set_refresh_pmic_mode(CONFIG_NPM_REFRESH_MODE);   /* back to the default */
 			last_refresh = k_uptime_get();
 			last_measure = last_refresh;
 			k_sem_reset(&wake_sem);
