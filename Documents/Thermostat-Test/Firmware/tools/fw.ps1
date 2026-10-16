@@ -125,7 +125,7 @@ switch ($Command) {
         try { Start-Sleep -Seconds $Seconds } finally { if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force } }
         if (Test-Path $out) {
             # strip ANSI colour codes from the Zephyr shell
-            (Get-Content $out -Raw) -replace "\[[0-9;]*[A-Za-z]", '' -replace "rtt:~\$ ", ''
+            (Get-Content $out -Raw) -replace '\x1b\[[0-9;]*[A-Za-z]', '' -replace 'rtt:~\$ ', ''
         }
     }
     'all' {

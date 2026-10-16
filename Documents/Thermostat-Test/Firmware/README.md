@@ -51,9 +51,9 @@ See `docs/HARDWARE_NOTES.md` for the pin map and schematic findings.
 
 ## Flash one or more boards (J-Link EDU Mini, no J-Flash)
 
-Double-click `flash.cmd` (or run `.lash.ps1 -Count 3`). It uses the prebuilt images in `release/`
+Double-click `flash.cmd` (or run `.\flash.ps1 -Count 3`). It uses the prebuilt images in `release/`
 (`thermostat_fw.hex` = quiet production image, `thermostat_fw_shell.hex` = diagnostic, use `-Shell`),
 checks the target voltage, programs, verifies and resets each board, then prints a summary and appends to `flash_log.txt`.
 Options: `-Check` (dry run), `-Recover` (mass erase first), `-Serial <n>`, `-Hex <file>`.
-After changing the firmware: `.	oolsw.ps1 pristine -Variant quiet`, `.	oolsw.ps1 pristine`, `.	ools\make_release.ps1`.
+After changing the firmware: `.\tools\fw.ps1 pristine -Variant quiet`, `.\tools\fw.ps1 pristine`, `.\tools\make_release.ps1`.
 Note: SEGGER licenses the EDU/EDU Mini for non-commercial use; check this before using it on production units.
