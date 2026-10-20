@@ -1,0 +1,15 @@
+# KiCad automatic history / backups / lock files / local UI state
+.history/
+*-backups/
+*.lck
+~*.lck
+*.kicad_prl
+fp-info-cache
+*.bak
+*.autosave
+
+# Python / OS noise
+__pycache__/
+*.pyc
+Thumbs.db
+.DS_Store

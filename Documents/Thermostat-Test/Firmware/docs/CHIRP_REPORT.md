@@ -75,6 +75,23 @@ Sin modo forzado el refresco suena "muy feo". Con HP o pass-through forzados dur
 **Pendiente:** el requisito del producto es silencio absoluto; con esta mitigacion queda un residuo casi inaudible. Siguientes pasos en
 `docs/` y en el prompt de pruebas de cambio dinamico LP/HP.
 
+## Pruebas con capacitores de tantalio (usuario, 2026-10-16)
+
+Tantalio usado: T58MM226M6R3C0300 (22 uF, 6.3 V). Nivel medido de oído; cambios de uno en uno.
+
+| Prueba | Cambio | Resultado |
+|---|---|---|
+| 1 | Tantalio **encima** de C19 (VOUT del nPM2100, cerámico 10 uF se queda) | suena **peor** |
+| 2 | Quitar C59, **C54 (VBAT) sustituido por tantalio**, dejar C58 | sigue sonando |
+| 3 | **Solo C19 (VOUT) sustituido** por tantalio | suena poco, pero se oye |
+
+Lectura: el nodo que importa es **VOUT**, no la entrada (VBAT). Sumar capacidad a VOUT empeora.
+La hoja de Nordic (v0.7) da la **capacidad efectiva en el pin VOUT: min 0.7 uF, max 15 uF** (VBAT min 3.5 uF, VINT min 3.5 uF).
+En esta placa VOUT alimenta a VDD_IO a traves del TPS2116 (conduccion de pocos miliohms), asi que el PMIC "ve" tambien los cerámicos de VDD_IO
+(C18 10, C24 10, C53 22, C55 4.7, C60 4.7, C29 1 uF, mas 100 nF): del orden de 60 uF nominales, muy por encima del maximo de 15 uF aun con el derrateo por voltaje.
+Hipotesis (no verificada): el exceso de capacidad en VOUT desestabiliza la regulacion por rizado de los modos LP/ULP; el ESR del tantalio amortigua.
+Esto tambien contradice la sugerencia anterior de "aumentar mucho la capacidad" en VDD_IO: sin aislamiento puede empeorar.
+
 ## Hallazgos de BOM y diseño
 
 - **L5 (inductor del boost del nPM2100):** Murata LQM18PN2R2MFRL, 2.2 µH ±20 %, 0603, 750 mA nominales, 300 mΩ.
